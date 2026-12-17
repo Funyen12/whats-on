@@ -239,6 +239,13 @@ ul.items .row-actions { grid-row: 1 / span 2; grid-column: 2; display: flex; gap
   form.add { grid-template-columns: 1fr; }
   .drawer { padding: 14px; }
 }
+
+/* ---- Idle motion (Dec 17): dice wiggle and "Let the Fun Begin" ripple while waiting ---- */
+.die-wrap.wiggle { animation: wiggle .7s ease-in-out; }
+@keyframes wiggle { 0%, 100% { transform: none; } 20% { transform: translateY(-4px) rotate(-11deg); } 45% { transform: translateY(-2px) rotate(9deg); } 70% { transform: rotate(-5deg); } 85% { transform: rotate(2deg); } }
+.board.ph.ripple .tl:not(.sp) { animation: ripple .75s ease-in-out both; animation-delay: var(--rd, 0ms); }
+@keyframes ripple { 0%, 100% { transform: none; } 35% { transform: translateY(calc(var(--tw) * -.38)); } 60% { transform: translateY(calc(var(--tw) * .06)); } }
+@media (prefers-reduced-motion: reduce) { .die-wrap.wiggle, .board.ph.ripple .tl { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -340,6 +347,7 @@ ul.items .row-actions { grid-row: 1 / span 2; grid-column: 2; display: flex; gap
 </div>
 
 <div class="screen open" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+  <div class="frame" aria-hidden="true"></div>
   <div class="screen-in">
     <h1 class="intro-title" id="intro-title">What's On?</h1>
     <span class="yay-die" id="intro-die" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"></svg></span>
@@ -843,6 +851,36 @@ ul.items .row-actions { grid-row: 1 / span 2; grid-column: 2; display: flex; gap
       }
     });
   }
+
+
+  // ---------- idle motion (Dec 17): while nothing is happening, the placeholder letters ripple, then the dice wiggle together, taking turns so they never overlap ----------
+  (() => {
+    const idle = () => !state.spinning && !$("controls").classList.contains("decided") && !reduceMotion();
+    const RIPPLE_STEP = 85, RIPPLE_TILE = 750, WIGGLE = 750, GAP = 300;
+    function ripple() {
+      const board = $("window-2");
+      if (!idle() || !board.classList.contains("ph")) return 0;
+      const tiles = board.querySelectorAll(".tl:not(.sp)");
+      tiles.forEach((t, k) => t.style.setProperty("--rd", (k * RIPPLE_STEP) + "ms"));
+      board.classList.remove("ripple"); void board.offsetWidth; board.classList.add("ripple");
+      const len = RIPPLE_TILE + Math.max(0, tiles.length - 1) * RIPPLE_STEP;
+      setTimeout(() => board.classList.remove("ripple"), len + 50);
+      return len;
+    }
+    function wiggle() {
+      if (!idle()) return 0;
+      ["die-l", "die-r"].forEach((id) => {
+        const die = $(id), wrap = die && die.parentElement;
+        if (wrap && !wrap.classList.contains("hop")) { wrap.classList.remove("wiggle"); void wrap.offsetWidth; wrap.classList.add("wiggle"); setTimeout(() => wrap.classList.remove("wiggle"), WIGGLE); }
+      });
+      return WIGGLE;
+    }
+    let turn = 0;
+    (function next() {
+      const took = (turn++ % 2 === 0) ? ripple() : wiggle();
+      setTimeout(next, (took || 800) + GAP);
+    })();
+  })();
 
   // ---------- thumbs + full-screen result pages ----------
   function showThumbs(on) {
