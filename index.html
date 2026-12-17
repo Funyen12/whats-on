@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's On?</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#2c4bd6">
+<meta name="apple-mobile-web-app-title" content="What's On?">
+<meta name="claude:search" content="What's On? is a theater-style marquee that picks something fun to do with free time, at home or out, with a Stay in / Go out toggle. Press Start to make the sign's bulbs chase and black letter tiles drop in under Up Next, with ticket-stub buttons that stamp in its time and type (game, movie or activity). Thumbs up opens a full-screen Have Fun! page with the activity in big letters and a die and thumbs down offers to play again; the shared, editable list sits behind a settings gear. Similar to a random activity picker, slot machine or boredom buster.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: phone-first. A cobalt cinema marquee with chasing bulbs and black letter tiles on a cream board, ticket-stub buttons for Time and Type, a big lemon Spin button, all on a pink dotted background. */
+:root {
+  --bg: #fbd3e0;
+  --bg-dots: #f1b2c7;
+  --machine: #2c4bd6;
+  --machine-dark: #1a2f8f;
+  --chrome: #f6f3ec;
+  --ink: #1d1a1f;
+  --accent: #ffe14d;
+  --muted: #5d5a61;
+  --display: "Bungee", "Arial Black", Impact, sans-serif;
+  --body: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  background-image: radial-gradient(var(--bg-dots) 1.2px, transparent 1.4px);
+  background-size: 22px 22px;
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.45;
+  min-height: 100%;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.wrap { max-width: 560px; margin: 0 auto; padding: 24px 16px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+
+header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px 12px; }
+.tag-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.mode { display: inline-flex; background: var(--ink); border-radius: 999px; padding: 4px; gap: 4px; flex: none; }
+.mode button { border: 0; background: transparent; color: var(--chrome); min-height: 38px; padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: .92rem; }
+.mode button[aria-pressed="true"] { background: var(--accent); color: var(--ink); }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(1.9rem, 8.4vw, 3rem); line-height: 1.02; text-wrap: balance; margin: 0; color: var(--machine); text-shadow: 3px 3px 0 var(--ink); letter-spacing: .02em; }
+.tagline { margin: 0; color: var(--muted); font-weight: 700; }
+
+.note { font-size: .9rem; background: var(--chrome); border: 2px dashed var(--ink); border-radius: 10px; padding: 8px 12px; margin: 0; }
+
+/* Cinema marquee (phone-first) */
+.machine { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.sign { position: relative; background: var(--machine); border: 4px solid var(--ink); border-radius: 22px; box-shadow: 6px 6px 0 var(--ink); padding: 26px 26px 28px; display: grid; gap: 12px; }
+.bulbs { position: absolute; pointer-events: none; --on: var(--accent); --alt: var(--chrome); }
+.bulbs.h { left: 18px; right: 18px; height: 12px; background: radial-gradient(circle at 9px 6px, var(--on) 3.6px, transparent 4.2px) 0 0 / 36px 12px repeat-x, radial-gradient(circle at 27px 6px, var(--alt) 3.6px, transparent 4.2px) 0 0 / 36px 12px repeat-x; }
+.bulbs.v { top: 18px; bottom: 18px; width: 12px; background: radial-gradient(circle at 6px 9px, var(--on) 3.6px, transparent 4.2px) 0 0 / 12px 36px repeat-y, radial-gradient(circle at 6px 27px, var(--alt) 3.6px, transparent 4.2px) 0 0 / 12px 36px repeat-y; }
+.bulbs.t { top: 7px; } .bulbs.b { bottom: 7px; } .bulbs.l { left: 7px; } .bulbs.r { right: 7px; }
+.spinning .bulbs.h { animation: chaseh .36s steps(2) infinite; }
+.spinning .bulbs.v { animation: chasev .36s steps(2) infinite; }
+@keyframes chaseh { to { background-position: 36px 0, 36px 0; } }
+@keyframes chasev { to { background-position: 0 36px, 0 36px; } }
+.sign-head { margin: 0; text-align: center; font-family: var(--display); font-weight: 400; color: var(--accent); font-size: clamp(1.15rem, 5.5vw, 1.5rem); letter-spacing: .06em; line-height: 1; text-shadow: 2px 2px 0 var(--ink); }
+.board { background: var(--chrome); border: 3px solid var(--ink); border-radius: 10px; padding: 12px 8px; height: 180px; display: grid; align-content: center; gap: 8px; overflow: hidden; transition: background .2s; --tw: 24px; }
+.mline { display: flex; justify-content: center; gap: 3px; padding-bottom: 5px; border-bottom: 2px solid #ddd5c5; }
+.tl { flex: none; width: var(--tw); height: calc(var(--tw) * 1.3); background: var(--ink); color: #fff; border-radius: 3px; font-family: var(--display); font-size: calc(var(--tw) * .7); line-height: 1; display: flex; align-items: center; justify-content: center; }
+.tl.sp { background: transparent; width: calc(var(--tw) * .45); }
+.tl.drop { animation: drop .5s cubic-bezier(.3, 1.45, .55, 1) both; }
+@keyframes drop { from { transform: translateY(-140%); opacity: 0; } to { transform: none; opacity: 1; } }
+.board.ph .tl:not(.sp) { background: #5a5466; }
+
+.stubs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; position: relative; }
+.stub { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 46px; background: var(--chrome); border: 3px solid var(--ink); border-radius: 12px; overflow: hidden; min-height: 66px; box-shadow: 3px 3px 0 var(--ink); }
+.stub::before, .stub::after { content: ""; position: absolute; right: 39px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 3px solid var(--ink); z-index: 1; }
+.stub::before { top: -10px; } .stub::after { bottom: -10px; }
+.stub-main { border: 0; background: transparent; text-align: left; padding: 8px 6px 8px 12px; display: grid; align-content: center; gap: 2px; min-width: 0; }
+.stub-main small { font-size: .8rem; font-weight: 700; color: var(--muted); }
+.stub-main b { font-family: var(--display); font-weight: 400; font-size: 1.05rem; line-height: 1.1; overflow-wrap: anywhere; }
+.stub.ph .stub-main b { color: #8a8590; }
+.stub.waiting .stub-main b::after { content: "• • •"; color: var(--machine); font-size: 1.25rem; line-height: 1; letter-spacing: .08em; animation: wait .8s ease-in-out infinite; }
+@keyframes wait { 50% { opacity: .25; } }
+.stub-main b.stamp { transform-origin: left center; animation: stamp .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes stamp { from { transform: scale(1.7) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.stub-main:hover b { color: var(--machine); }
+.lock { border: 0; border-left: 2px dashed var(--ink); background: transparent; display: grid; place-items: center; padding: 0; color: var(--ink); }
+.lock[aria-pressed="true"] { background: var(--accent); }
+.lock svg { width: 18px; height: 18px; }
+.picker { position: absolute; z-index: 5; top: calc(100% + 8px); left: 0; right: 0; background: #fff; color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--machine); padding: 8px; display: grid; gap: 4px; max-height: 300px; overflow-y: auto; }
+.picker p { margin: 2px 4px 4px; font-size: .85rem; font-weight: 800; color: var(--muted); }
+.picker button { text-align: left; border: 0; background: transparent; border-radius: 8px; padding: 12px 10px; font-weight: 600; }
+.picker button:hover, .picker button:focus-visible { background: var(--bg); }
+.picker button[aria-checked="true"] { background: var(--accent); font-weight: 800; }
+.picker button[aria-checked]::before { content: ""; display: inline-block; width: 1.3em; }
+.picker button[aria-checked="true"]::before { content: "✓"; }
+.picker-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 2px dashed var(--bg-dots); padding-top: 6px; margin-top: 2px; }
+.picker .picker-foot .clear { border: 0; border-radius: 8px; }
+.picker .picker-foot .done { background: var(--ink); color: var(--chrome); border-radius: 10px; padding: 10px 22px; font-weight: 800; text-align: center; }
+.picker button.clear { color: var(--machine-dark); font-weight: 800; border-top: 2px dashed var(--bg-dots); border-radius: 0 0 8px 8px; }
+
+.controls { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; align-items: center; gap: 12px; }
+.spin { width: 100%; font-family: var(--display); font-weight: 400; font-size: clamp(1.05rem, 5vw, 1.55rem); letter-spacing: .03em; text-wrap: balance; line-height: 1.1; background: var(--accent); color: var(--ink); border: 4px solid var(--ink); border-radius: 18px; padding: 12px 10px; min-height: 64px; box-shadow: 0 6px 0 var(--ink); transition: transform .08s, box-shadow .08s; }
+.spin:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
+.spin:disabled { opacity: .6; cursor: wait; }
+.thumb { width: 60px; height: 60px; border-radius: 50%; border: 3px solid var(--ink); background: var(--chrome); color: var(--ink); box-shadow: 0 4px 0 var(--ink); display: grid; place-items: center; padding: 0; visibility: hidden; }
+.thumb svg { width: 26px; height: 26px; }
+.slot { display: grid; place-items: center; }
+.slot > * { grid-area: 1 / 1; }
+.die { width: 46px; height: 46px; border-radius: 11px; border: 3px solid var(--ink); background: #fff; color: var(--ink); display: grid; place-items: center; }
+.die-wrap { filter: drop-shadow(2px 3px 0 var(--ink)); }
+.die svg { width: 32px; height: 32px; }
+.die { transition: transform .42s cubic-bezier(.35, 1.3, .5, 1); }
+#die-l { transform: rotate(-12deg); }
+#die-r { transform: rotate(10deg); }
+.die-wrap.hop { animation: hop .42s ease-out; }
+@keyframes hop { 35% { transform: translateY(-10px); } 100% { transform: none; } }
+.controls.decided .die-wrap { visibility: hidden; }
+.thumb.up { background: #fff; color: var(--ink); }
+.thumb.down { background: var(--ink); color: #fff; }
+.thumb:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.controls.decided .thumb { visibility: visible; animation: pop .35s cubic-bezier(.3, 1.6, .5, 1) both; }
+.controls.decided .thumb.up { animation-delay: .08s; }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* All matches list (setting) */
+.matches { background: var(--chrome); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 5px 5px 0 var(--ink); padding: 14px; display: grid; gap: 10px; }
+.matches h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.1rem; }
+.matches ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.matches li button { width: 100%; min-height: 48px; text-align: left; display: grid; gap: 1px; background: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 8px 12px; }
+.matches li button:hover, .matches li button:focus-visible { background: var(--accent); }
+.matches li button[aria-current="true"] { background: var(--accent); }
+.matches li b { font-weight: 800; }
+.matches li small { color: var(--muted); font-weight: 600; font-size: .85rem; }
+.matches .none { color: var(--muted); margin: 0; }
+
+/* Header + gear menu */
+.gear { position: relative; }
+.gear-btn { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--ink); background: var(--chrome); color: var(--ink); display: grid; place-items: center; padding: 0; box-shadow: 2px 2px 0 var(--ink); }
+.gear-btn svg { width: 22px; height: 22px; }
+.gear-btn[aria-expanded="true"] { background: var(--accent); }
+.menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; width: min(260px, calc(100vw - 32px)); background: var(--chrome); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--machine); padding: 6px; display: grid; gap: 2px; }
+.menu label { display: flex; align-items: center; gap: 12px; padding: 12px 10px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+.menu label:hover { background: var(--bg); }
+.menu input { width: 22px; height: 22px; accent-color: var(--machine); margin: 0; flex: none; }
+
+/* Full-screen result pages */
+.screen { position: fixed; inset: 0; z-index: 50; overflow-y: auto; display: grid; place-items: center; padding: 40px 24px; text-align: center; }
+.screen-in { width: min(100%, 440px); display: grid; gap: 18px; justify-items: center; }
+.screen.open .screen-in { animation: rise .45s cubic-bezier(.25, 1.3, .5, 1) both; }
+@keyframes rise { from { transform: translateY(24px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.screen h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2.2rem, 11vw, 3.2rem); line-height: 1; text-shadow: 3px 3px 0 var(--ink); }
+.screen .big { font-family: var(--display); font-weight: 400; font-size: 1.4rem; letter-spacing: .06em; background: var(--accent); color: var(--ink); border: 4px solid var(--ink); border-radius: 16px; padding: 12px 34px; box-shadow: 0 6px 0 var(--ink); }
+.screen .big:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
+#yay, #nah, #intro { background: var(--machine); color: var(--chrome); }
+/* Full-screen bulb border: bulbs placed evenly by script, one in each corner. Every third bulb is lit, and the light steps around slowly. */
+.frame { position: absolute; inset: 0; pointer-events: none; }
+.frame span { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #9fb0f3; border: 2px solid var(--ink); }
+.screen.open .frame span { animation: bulb 1.8s linear infinite; }
+.screen.open .frame .p1 { animation-delay: -1.2s; }
+.screen.open .frame .p2 { animation-delay: -.6s; }
+@keyframes bulb { 0%, 33% { background: var(--accent); } 34%, 100% { background: #9fb0f3; } }
+.intro-title { margin: 0; font-family: var(--display); font-weight: 400; color: var(--accent); font-size: clamp(3rem, 16vw, 4.6rem); line-height: 1; text-shadow: 4px 4px 0 var(--ink); }
+.yay-fun { margin: 0; font-family: var(--display); font-weight: 400; color: var(--accent); font-size: clamp(1.3rem, 6vw, 1.7rem); letter-spacing: .04em; text-shadow: 2px 2px 0 var(--ink); }
+.yay-name { margin: 0; font-family: var(--display); font-weight: 400; color: var(--chrome); font-size: clamp(2.3rem, 12vw, 3.6rem); line-height: 1.05; text-wrap: balance; overflow-wrap: anywhere; text-shadow: 3px 3px 0 var(--ink); }
+.yay-die { width: 64px; height: 64px; border-radius: 15px; border: 3px solid var(--ink); background: #fff; color: var(--ink); display: grid; place-items: center; filter: drop-shadow(3px 4px 0 var(--ink)); transform: rotate(-10deg); }
+.yay-die svg { width: 44px; height: 44px; }
+.screen.open .yay-die { animation: settle .7s cubic-bezier(.3, 1.5, .5, 1) .15s both; }
+@keyframes settle { from { transform: rotate(-200deg) scale(.4); opacity: 0; } to { transform: rotate(-10deg); opacity: 1; } }
+body.locked { overflow: hidden; }
+
+.result { background: var(--chrome); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 5px 5px 0 var(--ink); padding: 14px 16px; display: grid; gap: 8px; text-align: center; justify-items: center; }
+.result h2 { margin: 0; font-size: 1.5rem; line-height: 1.15; text-wrap: balance; }
+.result .meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.result p { margin: 0; color: var(--muted); }
+.result .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.result.empty h2 { font-size: 1.1rem; }
+
+.chip { display: inline-block; font-size: .78rem; font-weight: 800; padding: 2px 9px; border-radius: 999px; border: 2px solid var(--ink); background: #fff; }
+.chip.time { background: #d6defb; }
+.chip.example { background: transparent; border-style: dashed; color: var(--muted); }
+
+.btn { border: 2px solid var(--ink); background: #fff; border-radius: 10px; padding: 8px 14px; font-weight: 800; }
+.btn.primary { background: var(--ink); color: var(--chrome); }
+.btn.small { padding: 4px 10px; font-size: .85rem; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.recent { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .9rem; }
+.recent:empty { display: none; }
+.recent b { font-weight: 800; }
+.recent span.pill { background: var(--chrome); border: 2px solid var(--ink); border-radius: 999px; padding: 2px 10px; }
+
+/* List drawer */
+.drawer { background: var(--chrome); border: 3px solid var(--ink); border-radius: 20px; box-shadow: 6px 6px 0 var(--ink); padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.drawer-head > *, form.add > * { min-width: 0; }
+.drawer-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.drawer h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.3rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button { border: 2px solid var(--ink); background: #fff; border-radius: 999px; padding: 4px 12px; font-weight: 800; font-size: .9rem; }
+.tabs button[aria-pressed="true"] { background: var(--ink); color: var(--chrome); }
+
+form.add { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 14px; }
+form.add .full { grid-column: 1 / -1; }
+form.add label { display: grid; gap: 3px; font-size: .85rem; font-weight: 800; }
+form.add input, form.add select { width: 100%; min-width: 0; border: 2px solid var(--ink); border-radius: 8px; padding: 7px 9px; background: var(--chrome); font-size: 1rem; font-weight: 400; }
+form.add .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.form-title { margin: 0; font-weight: 800; }
+
+ul.items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.items li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 10px 12px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; }
+ul.items .name { font-weight: 800; }
+ul.items li.form-slot { display: block; padding: 0; border: 0; background: none; }
+ul.items li.saved { animation: saved 1.6s ease-out; }
+@keyframes saved { 0%, 30% { background: var(--accent); } 100% { background: #fff; } }
+ul.items .sub { grid-column: 1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .85rem; color: var(--muted); }
+ul.items .row-actions { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 6px; }
+.type-field { display: grid; gap: 6px; }
+.type-field > span { font-size: .85rem; font-weight: 800; }
+.type-field small { font-weight: 600; color: var(--muted); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tags button { border: 2px solid var(--ink); background: var(--chrome); border-radius: 999px; padding: 4px 11px; font-size: .85rem; font-weight: 700; }
+.tags button[aria-pressed="true"] { background: var(--accent); }
+.tags button[aria-pressed="true"]::before { content: "✓ "; }
+.tag-add { display: flex; gap: 6px; }
+.tag-add input { flex: 1; width: auto; min-width: 0; border: 2px solid var(--ink); border-radius: 8px; padding: 6px 9px; background: var(--chrome); font-size: 1rem; }
+.f-msg { font-size: .9rem; font-weight: 700; }
+.f-msg.error { color: var(--machine-dark); }
+.empty-state { text-align: center; padding: 20px 10px; color: var(--muted); }
+.drawer-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; font-size: .85rem; color: var(--muted); }
+
+@media (max-width: 520px) {
+  .sign { padding: 24px 22px 26px; }
+  form.add { grid-template-columns: 1fr; }
+  .drawer { padding: 14px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>What's On?</h1>
+    <div class="gear">
+      <button type="button" class="gear-btn" id="gear" aria-label="Settings" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <div class="menu" id="menu" hidden>
+        <label><input type="checkbox" id="opt-recent"> Exclude recent picks</label>
+        <label><input type="checkbox" id="opt-matches"> Show all matches</label>
+        <label><input type="checkbox" id="opt-edit"> Edit the list</label>
+      </div>
+    </div>
+    <div class="tag-row">
+      <p class="tagline">Let's see what's playing.</p>
+      <div class="mode" role="group" aria-label="Stay in or go out">
+        <button type="button" id="mode-in" aria-pressed="true">Stay in</button>
+        <button type="button" id="mode-out" aria-pressed="false">Go out</button>
+      </div>
+    </div>
+  </header>
+
+  <p class="note" id="status" hidden></p>
+
+  <section class="machine" id="machine" aria-label="Home activity picker">
+    <div class="sign">
+      <i class="bulbs h t" aria-hidden="true"></i><i class="bulbs h b" aria-hidden="true"></i><i class="bulbs v l" aria-hidden="true"></i><i class="bulbs v r" aria-hidden="true"></i>
+      <p class="sign-head">Up Next</p>
+      <div class="board ph" id="window-2" role="img" aria-label="Up next: nothing picked yet"></div>
+    </div>
+    <div class="stubs" id="stubs"></div>
+    <div class="controls" id="controls">
+      <div class="slot">
+        <span class="die-wrap" aria-hidden="true"><span class="die" id="die-l" data-face="5"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6.5" cy="6.5" r="2.6"/><circle cx="17.5" cy="6.5" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="6.5" cy="17.5" r="2.6"/><circle cx="17.5" cy="17.5" r="2.6"/></svg></span></span>
+        <button type="button" class="thumb down" id="thumb-down" aria-label="Not feeling it" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg></button>
+      </div>
+      <button type="button" class="spin" id="spin">Press Start</button>
+      <div class="slot">
+        <span class="die-wrap" aria-hidden="true"><span class="die" id="die-r" data-face="3"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6.5" cy="6.5" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="17.5" cy="17.5" r="2.6"/></svg></span></span>
+        <button type="button" class="thumb up" id="thumb-up" aria-label="Let's do it" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg></button>
+      </div>
+    </div>
+    <div class="result" id="result" hidden aria-live="polite"></div>
+    <section class="matches" id="matches" aria-labelledby="matches-title" hidden>
+      <h2 id="matches-title">Matches</h2>
+      <ul id="match-list"></ul>
+    </section>
+  </section>
+
+  <section class="drawer" id="drawer" aria-labelledby="list-title" hidden>
+    <div class="drawer-head">
+      <h2 id="list-title">Our list</h2>
+      <div class="tabs" id="filters" role="group" aria-label="Show only one type"></div>
+    </div>
+    <div class="recent" id="recent"></div>
+
+    <div id="form-home" hidden></div>
+    <form class="add" id="form" autocomplete="off">
+      <p class="form-title full" id="form-title">Add something to do</p>
+      <label class="full" for="f-name">Name
+        <input id="f-name" name="name" required maxlength="80" placeholder="e.g. Jigsaw puzzle">
+      </label>
+      <div class="type-field full" role="group" aria-labelledby="type-legend">
+        <span id="type-legend">Type <small>(tap all that fit)</small></span>
+        <div class="tags" id="type-tags"></div>
+        <div class="tag-add">
+          <input id="f-type-new" maxlength="40" list="type-list" placeholder="Add a type, e.g. Outdoors" aria-label="New type">
+          <button type="button" class="btn small" id="type-add">Add</button>
+        </div>
+      </div>
+      <div class="type-field full" role="group" aria-labelledby="time-legend">
+        <span id="time-legend">Time <small>(tap all that fit)</small></span>
+        <div class="tags" id="time-tags"></div>
+      </div>
+      <label class="full" for="f-mode">Where
+        <select id="f-mode" name="mode">
+          <option value="in">Stay in</option>
+          <option value="out">Go out</option>
+        </select>
+      </label>
+      <label class="full" for="f-notes">Notes
+        <input id="f-notes" name="notes" maxlength="160" placeholder="It's on Netflix">
+      </label>
+      <div class="row full">
+        <button type="submit" class="btn primary" id="f-submit">Add to list</button>
+        <button type="button" class="btn" id="f-cancel" hidden>Cancel</button>
+        <span id="f-msg" class="f-msg" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+    <datalist id="type-list"></datalist>
+
+    <ul class="items" id="items"></ul>
+    <div class="drawer-foot">
+      <span id="count"></span>
+      <button type="button" class="btn small" id="clear-examples" hidden>Remove example entries</button>
+    </div>
+  </section>
+</div>
+
+<div class="screen open" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+  <div class="screen-in">
+    <h1 class="intro-title" id="intro-title">What's On?</h1>
+    <span class="yay-die" id="intro-die" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"></svg></span>
+    <button type="button" class="big" id="intro-go">Continue</button>
+  </div>
+</div>
+<div class="screen" id="yay" role="dialog" aria-modal="true" aria-labelledby="yay-title" hidden>
+  <div class="frame" aria-hidden="true"></div>
+  <div class="screen-in">
+    <p class="yay-fun" id="yay-title">Have Fun!</p>
+    <h2 class="yay-name" id="yay-name"></h2>
+    <span class="yay-die" id="yay-die" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"></svg></span>
+    <button type="button" class="big" id="yay-done">Back</button>
+  </div>
+</div>
+<div class="screen" id="nah" role="dialog" aria-modal="true" aria-labelledby="nah-title" hidden>
+  <div class="frame" aria-hidden="true"></div>
+  <div class="screen-in">
+    <h2 class="yay-name" id="nah-title">Not Feeling It?</h2>
+    <span class="yay-die" id="nah-die" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"></svg></span>
+    <button type="button" class="big" id="nah-spin">Play Again</button>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+{
+  "use strict";
+
+  const REELS = [{ key: "time", label: "Time" }, { key: "type", label: "Type" }, { key: "name", label: "Activity" }];
+  const FALLBACK = { time: "1–2 hours", type: "Anything", name: "?" };
+  const TIME_ORDER = ["< 1 hour", "1–2 hours", "> 2 hours"];
+  const MODE_NAME = { in: "Stay in", out: "Go out" };
+  const modeOf = (m) => (m && m.mode === "out" ? "out" : "in");
+  const modeItems = () => state.items.filter((m) => modeOf(m) === state.mode);
+  // The standard types, always offered, in this order; any others the list uses come after, A to Z.
+  const BASE_TYPES = ["Game", "Movie", "Activity"];
+  const orderTypes = (list) => {
+    const rank = (t) => { const k = BASE_TYPES.findIndex((b) => b.toLowerCase() === String(t).toLowerCase()); return k < 0 ? BASE_TYPES.length : k; };
+    return list.slice().sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  };
+  const OLD_TIME = { "Quick": "< 1 hour", "An evening": "1–2 hours", "All day": "> 2 hours", "1-2 hours": "1–2 hours" };
+  const RECENT_DAYS = 4;
+  const MAX_PICKS = 40;
+
+  // Sample data for the browser-only preview mode (used only when the shared list can't load).
+  const SAMPLE = [
+    { name: "Movie from the watchlist", type: "Movie", time: "1–2 hours", notes: "Whoever didn't pick last time chooses", example: true },
+    { name: "Rewatch a childhood favorite", type: "Movie", time: "1–2 hours", notes: "", example: true },
+    { name: "Board game", type: "Game", time: "1–2 hours", notes: "", example: true },
+    { name: "Card game night", type: "Game", time: "< 1 hour", notes: "Gin rummy, Uno or Speed", example: true },
+    { name: "Bake something from scratch", type: "Activity", time: "1–2 hours", notes: "", example: true },
+    { name: "Blanket fort", type: "Activity", time: "1–2 hours", notes: "", example: true }
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    mode: "in",
+    filter: "All",
+    items: [],
+    picks: [],
+    locks: [false, false],
+    sel: [[], []],
+    shown: [null, null, null],
+    vetoed: new Set(),
+    spinning: false,
+    editingId: null,
+    formTypes: [],
+    formTimes: [],
+    readOnly: false
+  };
+  let store = null;
+  let lastSaveError = "";
+
+  // ---------- helpers ----------
+  const el = (tag, attrs = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") n.className = v;
+      else if (k === "text") n.textContent = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const k of kids) if (k != null) n.append(k);
+    return n;
+  };
+  const clean = (s, max) => String(s ?? "").trim().slice(0, max);
+  const val = (item, key) => {
+    const v = clean(item[key], 80) || FALLBACK[key];
+    return key === "time" && OLD_TIME[v] ? OLD_TIME[v] : v;
+  };
+  const typesOf = (item) => {
+    const list = String(item.type ?? "").split(",").map((c) => clean(c, 40)).filter(Boolean);
+    const seen = new Set(); const out = [];
+    for (const c of list) { const k = c.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(c); } }
+    return out;
+  };
+  // An entry can fit several time ranges, saved comma-separated like types (e.g. "< 1 hour, 1–2 hours").
+  const orderTimes = (list) => list.slice().sort((a, b) => {
+    const ia = TIME_ORDER.indexOf(a), ib = TIME_ORDER.indexOf(b);
+    return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib) || a.localeCompare(b);
+  });
+  const timesOf = (item) => {
+    const list = String(item.time ?? "").split(",").map((t) => clean(t, 40)).filter(Boolean).map((t) => OLD_TIME[t] || t);
+    const out = orderTimes([...new Set(list)]);
+    return out.length ? out : [FALLBACK.time];
+  };
+  const vals = (item, key) => {
+    if (key === "time") return timesOf(item);
+    if (key !== "type") return [val(item, key)];
+    const list = typesOf(item);
+    return list.length ? list : [FALLBACK.type];
+  };
+  const matches = (item, key, v) => vals(item, key).includes(v);
+  const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const lockIcon = (locked) => {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = locked
+      ? '<rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2.5"/>'
+      : '<rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M8 11V7a4 4 0 0 1 7.5-2" fill="none" stroke="currentColor" stroke-width="2.5"/>';
+    return svg;
+  };
+  const daysAgo = (ts) => (Date.now() - ts) / 86400000;
+  const fmtDay = (ts) => {
+    const d = daysAgo(ts);
+    if (d < 1 && new Date(ts).getDate() === new Date().getDate()) return "today";
+    if (d < 2) return "yesterday";
+    if (d < 7) return new Date(ts).toLocaleDateString(undefined, { weekday: "long" });
+    return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  };
+  const setStatus = (msg) => { const s = $("status"); s.textContent = msg || ""; s.hidden = !msg; };
+
+  // ---------- stores ----------
+  function localStore() {
+    const KEY = "homeSlots.v1";
+    let data = null;
+    try { data = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { data = null; }
+    if (!data) data = { activities: SAMPLE.map((m, i) => ({ id: "s" + i, createdAt: Date.now() + i, ...m })), picks: [] };
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
+    const emit = () => { state.items = data.activities.slice(); state.picks = data.picks.slice().sort((a, b) => b.at - a.at); renderAll(); };
+    return {
+      start() { emit(); },
+      async addItem(m) { data.activities.push({ id: "l" + Date.now().toString(36), ...m }); save(); emit(); },
+      async updateItem(id, m) { data.activities = data.activities.map((x) => (x.id === id ? { ...x, ...m } : x)); save(); emit(); },
+      async removeItem(id) { data.activities = data.activities.filter((x) => x.id !== id); save(); emit(); },
+      async addPick(p) { data.picks.unshift({ id: "p" + Date.now().toString(36), ...p }); data.picks = data.picks.slice(0, MAX_PICKS); save(); emit(); }
+    };
+  }
+
+  // Shared list in Firebase Firestore (same project as What's For Dinner?, its own collections).
+  function remoteStore(fb, db) {
+    const acts = fb.collection(db, "activities");
+    const picks = fb.collection(db, "activityPicks");
+    let loaded = false;
+    const timer = setTimeout(() => { if (!loaded) setStatus("The shared list is taking a while to load. It will appear here once it connects."); }, 10000);
+    const guard = async (fn) => {
+      let t;
+      try {
+        await Promise.race([fn(), new Promise((_, reject) => { t = setTimeout(() => reject({ code: "timeout" }), 12000); })]);
+        clearTimeout(t);
+        lastSaveError = "";
+        return true;
+      } catch (e) {
+        clearTimeout(t);
+        const code = e && e.code;
+        if (code === "permission-denied") lastSaveError = "The shared list didn't accept that change. Check the Firestore rules in Firebase.";
+        else if (code === "resource-exhausted") lastSaveError = "The free daily limit was reached. Try again tomorrow.";
+        else if (code === "timeout") lastSaveError = "Saving is taking too long. The page may have lost its connection. Reload the page, then try again.";
+        else lastSaveError = "That didn't save" + (code ? " (" + code + ")" : "") + ". Reload the page, then try again.";
+        setStatus(lastSaveError);
+        return false;
+      }
+    };
+    const onErr = () => { clearTimeout(timer); setStatus("The shared list stopped updating. Reload the page to reconnect."); };
+    return {
+      start() {
+        fb.onSnapshot(acts, (snap) => {
+          state.items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          if (!snap.metadata.fromCache) { loaded = true; clearTimeout(timer); setStatus(""); }
+          renderAll();
+        }, onErr);
+        fb.onSnapshot(fb.query(picks, fb.orderBy("at", "desc"), fb.limit(60)), (snap) => {
+          state.picks = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderRecent(); renderList();
+        }, onErr);
+      },
+      addItem: (m) => guard(() => fb.addDoc(acts, m)),
+      updateItem: (id, m) => guard(() => fb.updateDoc(fb.doc(db, "activities", id), m)),
+      removeItem: (id) => guard(() => fb.deleteDoc(fb.doc(db, "activities", id))),
+      async addPick(p) {
+        await guard(() => fb.addDoc(picks, p));
+        const extra = state.picks.slice(MAX_PICKS);
+        for (const old of extra) await guard(() => fb.deleteDoc(fb.doc(db, "activityPicks", old.id)));
+      }
+    };
+  }
+
+  // ---------- marquee ----------
+  const PLACEHOLDER = "Let the Fun Begin";
+  const SHUFFLE_MS = [1200, 1700];
+  const BOARD_PAUSE = 900;
+  const LOCKED_ROLL = 1700; // how long the dice roll when Time and Type are both locked
+  const DROP_STEP = 75;
+  const boardTimers = [];
+  const stopBoard = () => { while (boardTimers.length) clearTimeout(boardTimers.pop()); };
+
+  function buildReels() {
+    const host = $("stubs");
+    host.replaceChildren(...[0, 1].map((i) => el("div", { class: "stub ph", id: "stub-" + i },
+      el("button", { type: "button", class: "stub-main", id: "window-" + i, "aria-haspopup": "true", onclick: () => openPicker(i) },
+        el("small", { text: REELS[i].label }), el("b", { id: "stub-val-" + i, text: "Any" })),
+      el("button", { type: "button", class: "lock", id: "lock-" + i, "aria-pressed": "false", onclick: () => toggleLock(i) }))));
+    [0, 1].forEach(paintLock);
+    refreshRows();
+  }
+  function stampStub(i) {
+    const b = $("stub-val-" + i);
+    if (!b || reduceMotion()) return;
+    b.classList.remove("stamp");
+    void b.offsetWidth;
+    b.classList.add("stamp");
+    setTimeout(() => b.classList.remove("stamp"), 560);
+  }
+  function refreshRows() { REELS.forEach((r, i) => setStatic(i, state.shown[i])); }
+
+  function wrapWords(text, cols) {
+    const words = String(text || "").toUpperCase().split(/\s+/).filter(Boolean);
+    const lines = []; let cur = ""; let broke = false;
+    for (let w of words) {
+      while (w.length > cols) { broke = true; if (cur) { lines.push(cur); cur = ""; } lines.push(w.slice(0, cols)); w = w.slice(cols); }
+      if (!w) continue;
+      if (!cur) cur = w;
+      else if (cur.length + 1 + w.length <= cols) cur += " " + w;
+      else { lines.push(cur); cur = w; }
+    }
+    if (cur) lines.push(cur);
+    return { lines, broke };
+  }
+  // Pick a tile size that fits the words in 3 lines or fewer without splitting a word,
+  // favoring big tiles but preferring fewer lines when the tiles would be nearly as big.
+  function fitBoard(text) {
+    const board = $("window-2");
+    const w = (board.clientWidth || 300) - 22;
+    const gap = 3;
+    const weight = [1, 1, .9, .8];
+    let best = null, fallback = null;
+    for (let tw = 30; tw >= 15; tw--) {
+      const cols = Math.max(4, Math.floor((w + gap) / (tw + gap)));
+      const r = wrapWords(text, cols);
+      const tall = r.lines.length * (tw * 1.3 + 7) + (r.lines.length - 1) * 8 + 24;
+      if (r.lines.length <= 3 && !r.broke && tall <= 174) {
+        const score = tw * weight[r.lines.length];
+        if (!best || score > best.score) best = { tw, lines: r.lines, score };
+      }
+      if (tw === 15) {
+        const lines = r.lines.slice(0, 3);
+        if (r.lines.length > 3) lines[2] = lines[2].slice(0, cols - 1) + "…";
+        fallback = { tw, lines };
+      }
+    }
+    return best || fallback;
+  }
+  function drawBoard(text, drop) {
+    const board = $("window-2");
+    const { tw, lines } = fitBoard(text);
+    board.style.setProperty("--tw", tw + "px");
+    let k = 0;
+    board.replaceChildren(...lines.map((line) => el("div", { class: "mline", "aria-hidden": "true" },
+      ...[...line].map((ch) => {
+        const t = el("span", { class: "tl" + (ch === " " ? " sp" : "") + (drop && ch !== " " ? " drop" : ""), text: ch === " " ? "" : ch });
+        if (drop && ch !== " ") t.style.animationDelay = (k++ * DROP_STEP) + "ms";
+        return t;
+      }))));
+    return k;
+  }
+  function setStatic(i, text) {
+    if (i < 2) {
+      const stub = $("stub-" + i); if (!stub) return;
+      stub.classList.toggle("ph", text == null);
+      stub.classList.remove("waiting");
+      $("stub-val-" + i).textContent = text == null ? "Any" : text;
+      $("window-" + i).setAttribute("aria-label", REELS[i].label + ": " + (text == null ? "any" : text) + ". Tap to choose.");
+      return;
+    }
+    stopBoard();
+    const board = $("window-2");
+    board.classList.remove("dark");
+    board.classList.toggle("ph", text == null);
+    drawBoard(text == null ? PLACEHOLDER : text, false);
+    board.setAttribute("aria-label", "Up next: " + (text == null ? "nothing picked yet" : text));
+  }
+  function animateReel(i, target) {
+    return new Promise((resolve) => {
+      if (i < 2) {
+        const stub = $("stub-" + i);
+        stub.classList.remove("ph");
+        stub.classList.add("waiting");
+        $("stub-val-" + i).textContent = "";
+        setTimeout(() => { setStatic(i, target); stampStub(i); resolve(); }, SHUFFLE_MS[i]);
+        return;
+      }
+      stopBoard();
+      const board = $("window-2");
+      board.classList.remove("ph");
+      board.classList.add("dark");
+      board.replaceChildren();
+      const wait = (!state.locks[1] ? SHUFFLE_MS[1] : !state.locks[0] ? SHUFFLE_MS[0] : LOCKED_ROLL) + BOARD_PAUSE;
+      boardTimers.push(setTimeout(() => {
+        board.classList.remove("dark");
+        const n = drawBoard(target, true);
+        boardTimers.push(setTimeout(() => {
+          board.setAttribute("aria-label", "Up next: " + target);
+          resolve();
+        }, n * DROP_STEP + 520));
+      }, wait));
+    });
+  }
+  const boardWatch = new ResizeObserver(() => { if (!state.spinning) setStatic(2, state.shown[2]); });
+
+  function paintLock(i) {
+    const b = $("lock-" + i); if (!b) return;
+    b.replaceChildren(lockIcon(state.locks[i]));
+    b.setAttribute("aria-pressed", String(state.locks[i]));
+    b.setAttribute("aria-label", (state.locks[i] ? "Unlock " : "Lock ") + REELS[i].label.toLowerCase());
+    b.disabled = false;
+    b.title = state.shown[i] == null ? "Choose a value to lock in before spinning" : (state.locks[i] ? "Locked" : "Keep this for the next spin");
+  }
+  function toggleLock(i) {
+    if (state.spinning) return;
+    if (state.shown[i] == null) { openPicker(i); return; }
+    state.locks[i] = !state.locks[i];
+    // Locking keeps what the ticket shows; if it came from a spin, that's one value.
+    if (state.locks[i] && !state.sel[i].length) state.sel[i] = [state.shown[i]];
+    if (!state.locks[i]) state.sel[i] = [];
+    paintLock(i);
+    renderMatches();
+  }
+  // Time and Type can each be locked to one or more values; an entry fits if it has any of them.
+  const fits = (m, i) => !state.locks[i] || !state.sel[i].length || state.sel[i].some((v) => matches(m, REELS[i].key, v));
+  function selLabel(i, sel) {
+    if (sel.length === 1) return sel[0];
+    if (REELS[i].key === "time") {
+      const k = TIME_ORDER.filter((t) => sel.includes(t)).join("|");
+      const named = { "< 1 hour|1–2 hours": "Under 2 hours", "1–2 hours|> 2 hours": "1+ hours", "< 1 hour|> 2 hours": "Short or long", "< 1 hour|1–2 hours|> 2 hours": "Any time" };
+      return named[k] || orderTimes(sel).join(" + ");
+    }
+    return orderTypes(sel).join(" / ");
+  }
+  function closePicker() {
+    const open = document.querySelector(".picker");
+    if (open) open.remove();
+  }
+  function pickerOptions(i) {
+    const other = 1 - i;
+    let pool = modeItems();
+    pool = pool.filter((m) => fits(m, other));
+    if (REELS[i].key === "time") {
+      const have = new Set(pool.flatMap((m) => timesOf(m)));
+      return [...TIME_ORDER.filter((o) => have.has(o)), ...[...have].filter((v) => !TIME_ORDER.includes(v)).sort()];
+    }
+    return orderTypes([...new Set(pool.flatMap((m) => vals(m, REELS[i].key)))]);
+  }
+  function openPicker(i) {
+    if (state.spinning) return;
+    const already = document.querySelector(".picker");
+    closePicker();
+    if (already && already.dataset.reel === String(i)) return;
+    const label = REELS[i].label.toLowerCase();
+    const options = pickerOptions(i);
+    // Start from what's locked; a value that came from a spin isn't pre-checked.
+    let chosen = state.locks[i] ? state.sel[i].filter((v) => options.includes(v)) : [];
+    const apply = (stamp) => {
+      state.sel[i] = chosen.slice();
+      state.locks[i] = chosen.length > 0;
+      state.shown[i] = chosen.length ? selLabel(i, chosen) : null;
+      setStatic(i, state.shown[i]);
+      if (stamp && chosen.length) stampStub(i);
+      paintLock(i);
+      renderMatches();
+      $("result").hidden = true;
+    };
+    const finish = () => { closePicker(); apply(true); $("window-" + i).focus(); };
+    const draw = () => {
+      menu.replaceChildren(
+        el("p", { text: options.length ? "Choose one or more" : "Nothing to choose yet" }),
+        ...options.map((v) => el("button", { type: "button", role: "menuitemcheckbox", text: v, "aria-checked": String(chosen.includes(v)), onclick: () => {
+          chosen = chosen.includes(v) ? chosen.filter((x) => x !== v) : [...chosen, v];
+          apply(false); draw();
+          const again = [...menu.querySelectorAll("button")].find((b) => b.textContent.endsWith(v)); if (again) again.focus();
+        } })),
+        el("div", { class: "picker-foot" },
+          chosen.length ? el("button", { type: "button", class: "clear", text: "Clear", onclick: () => { chosen = []; finish(); } }) : el("span"),
+          el("button", { type: "button", class: "done", text: "Done", onclick: finish })));
+    };
+    const menu = el("div", { class: "picker", role: "menu", "data-reel": String(i), "aria-label": "Choose " + label });
+    draw();
+    $("stubs").append(menu);
+    const first = menu.querySelector("button");
+    if (first) first.focus();
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.isConnected) return; // a chooser option that just redrew itself
+    if (!e.target.closest(".picker, .stub-main, .lock")) closePicker();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.querySelector(".picker")) {
+      const r = document.querySelector(".picker").dataset.reel;
+      closePicker();
+      const w = $("window-" + r); if (w) w.focus();
+    }
+  });
+
+  // ---------- spinning ----------
+  function recentIds() {
+    return new Set(state.picks.filter((p) => daysAgo(p.at) < RECENT_DAYS).map((p) => p.itemId));
+  }
+  function candidates() {
+    let pool = modeItems().filter((m) => !state.vetoed.has(m.id));
+    for (let i = 0; i < 2; i++) {
+      pool = pool.filter((m) => fits(m, i));
+    }
+    if (state.includeRecent) return pool;
+    const recent = recentIds();
+    const fresh = pool.filter((m) => !recent.has(m.id));
+    return fresh.length ? fresh : pool;
+  }
+
+  async function spin() {
+    if (state.spinning) return;
+    closePicker();
+    if (!modeItems().length) { showEmptyResult(`Nothing on the ${MODE_NAME[state.mode]} list yet. Tap the gear and turn on Edit the list to add some.`); return; }
+    const pool = candidates();
+    if (!pool.length) {
+      const anyLeft = modeItems().some((m) => !state.vetoed.has(m.id));
+      showEmptyResult(anyLeft ? "Nothing on the list matches what you chose. Unlock Time or Type and spin again." : "You've said no to everything tonight. Bring them all back?", !anyLeft);
+      return;
+    }
+    const pick = rand(pool);
+    const targets = REELS.map((r, i) => (i < 2 && state.locks[i] && state.shown[i] != null) ? state.shown[i] : rand(vals(pick, r.key)));
+    state.spinning = true;
+    $("spin").disabled = true;
+    $("machine").classList.add("spinning");
+    $("result").hidden = true;
+    showThumbs(false);
+    rollDice(!state.locks[1] ? SHUFFLE_MS[1] : !state.locks[0] ? SHUFFLE_MS[0] : LOCKED_ROLL);
+    [0, 1].forEach((i) => { const b = $("lock-" + i); if (b) b.disabled = true; });
+
+    if (reduceMotion()) {
+      targets.forEach((t, i) => setStatic(i, t));
+    } else {
+      await Promise.all(targets.map((t, i) =>
+        (i < 2 && state.locks[i]) ? Promise.resolve(setStatic(i, t)) : animateReel(i, t)));
+    }
+    state.shown = targets;
+    state.spinning = false;
+    $("spin").disabled = false;
+    $("machine").classList.remove("spinning");
+    [0, 1].forEach(paintLock);
+    showResult(pick);
+  }
+
+  function chipsFor(m) {
+    return [...timesOf(m).map((t) => el("span", { class: "chip time", text: t })),
+      ...vals(m, "type").map((c) => el("span", { class: "chip", text: c })),
+      m.example ? el("span", { class: "chip example", text: "Example" }) : null];
+  }
+  // ---------- dice ----------
+  // Each die rolls in slow quarter-turns with a little hop, showing a new face partway through each turn,
+  // and lands on a random face when the last ticket (Type, or Time if Type is locked) stamps in.
+  const PIPS = {
+    1: [[12, 12]], 2: [[6.5, 6.5], [17.5, 17.5]], 3: [[6.5, 6.5], [12, 12], [17.5, 17.5]],
+    4: [[6.5, 6.5], [17.5, 6.5], [6.5, 17.5], [17.5, 17.5]],
+    5: [[6.5, 6.5], [17.5, 6.5], [12, 12], [6.5, 17.5], [17.5, 17.5]],
+    6: [[6.5, 5.5], [17.5, 5.5], [6.5, 12], [17.5, 12], [6.5, 18.5], [17.5, 18.5]]
+  };
+  const DICE = [{ id: "die-l", rot: -12, dir: -1, step: 440 }, { id: "die-r", rot: 10, dir: 1, step: 480 }];
+  const diceTimers = [];
+  function setFace(die, n) {
+    die.querySelector("svg").innerHTML = PIPS[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join("");
+    die.dataset.face = String(n);
+  }
+  const newFace = (die) => { let n; do n = 1 + Math.floor(Math.random() * 6); while (String(n) === die.dataset.face); return n; };
+  function rollDice(ms) {
+    while (diceTimers.length) clearTimeout(diceTimers.pop());
+    DICE.forEach((d) => {
+      const die = $(d.id); if (!die) return;
+      if (reduceMotion()) { setFace(die, newFace(die)); return; }
+      const wrap = die.parentElement;
+      const steps = Math.max(1, Math.round((ms - 420) / d.step) + 1);
+      const gap = steps > 1 ? (ms - 420) / (steps - 1) : 0;
+      for (let k = 0; k < steps; k++) {
+        diceTimers.push(setTimeout(() => {
+          d.rot += d.dir * 90;
+          die.style.transform = `rotate(${d.rot}deg)`;
+          wrap.classList.remove("hop"); void wrap.offsetWidth; wrap.classList.add("hop");
+          diceTimers.push(setTimeout(() => setFace(die, newFace(die)), 160));
+        }, Math.round(k * gap)));
+      }
+    });
+  }
+
+  // ---------- thumbs + full-screen result pages ----------
+  function showThumbs(on) {
+    $("controls").classList.toggle("decided", !!on);
+    ["thumb-down", "thumb-up"].forEach((id) => $(id).setAttribute("tabindex", on ? "0" : "-1"));
+  }
+  // "Show all matches": everything that fits the locked tickets (and isn't turned down tonight); tap one to pick it yourself.
+  function renderMatches() {
+    const box = $("matches");
+    if (!state.showMatches) { box.hidden = true; return; }
+    const list = modeItems().filter((m) => !state.vetoed.has(m.id) && fits(m, 0) && fits(m, 1))
+      .sort((a, b) => clean(a.name, 80).localeCompare(clean(b.name, 80)));
+    const recent = recentIds();
+    $("matches-title").textContent = `Matches (${list.length})`;
+    $("match-list").replaceChildren(...(list.length ? list.map((m) => el("li", {}, el("button", {
+      type: "button", "aria-current": String(!!state.current && state.current.id === m.id), onclick: () => pickDirect(m) },
+      el("b", { text: clean(m.name, 80) }),
+      el("small", { text: [timesOf(m).join(", "), vals(m, "type").join(", "), recent.has(m.id) ? "picked recently" : ""].filter(Boolean).join(" · ") })))) :
+      [el("li", {}, el("p", { class: "none", text: "Nothing fits these choices. Change Time or Type." }))]));
+    box.hidden = false;
+  }
+  function pickDirect(m) {
+    if (state.spinning) return;
+    closePicker();
+    [0, 1].forEach((i) => {
+      if (state.locks[i]) return;
+      state.shown[i] = vals(m, REELS[i].key)[0];
+      setStatic(i, state.shown[i]); stampStub(i);
+    });
+    stopBoard();
+    state.shown[2] = clean(m.name, 80);
+    const board = $("window-2");
+    board.classList.remove("ph");
+    drawBoard(state.shown[2], !reduceMotion());
+    board.setAttribute("aria-label", "Up next: " + state.shown[2]);
+    showResult(m);
+    window.scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" });
+  }
+  function showResult(m) {
+    state.current = m;
+    $("result").hidden = true;
+    renderMatches();
+    showThumbs(true);
+  }
+  let lastFocus = null;
+  function openScreen(id, focusId) {
+    lastFocus = document.activeElement;
+    const sc = $(id);
+    sc.hidden = false;
+    sc.classList.remove("open"); void sc.offsetWidth; sc.classList.add("open");
+    document.body.classList.add("locked");
+    $(focusId).focus();
+  }
+  function closeScreen(id) {
+    const sc = $(id);
+    sc.hidden = true;
+    sc.classList.remove("open");
+    if (!document.querySelector(".screen:not([hidden])")) document.body.classList.remove("locked");
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  const screenOpen = () => !!document.querySelector(".screen:not([hidden])");
+  function openYay() {
+    const m = state.current; if (!m) return;
+    $("yay-name").textContent = clean(m.name, 80);
+    setFace($("yay-die"), Number($("die-l").dataset.face) || 5);
+    openScreen("yay", "yay-done");
+    choose(m);
+  }
+  function openNah() {
+    if (!state.current) return;
+    setFace($("nah-die"), Number($("die-r").dataset.face) || 3);
+    openScreen("nah", "nah-spin");
+  }
+  function showEmptyResult(msg, offerReset) {
+    const r = $("result");
+    r.classList.add("empty");
+    r.replaceChildren(...[el("h2", { text: msg }),
+      offerReset ? el("div", { class: "actions" }, el("button", { type: "button", class: "btn primary", text: "Bring them back", onclick: () => { state.vetoed.clear(); r.hidden = true; } })) : null].filter(Boolean));
+    r.hidden = false;
+  }
+  async function choose(m) {
+    showThumbs(false);
+    state.current = null;
+    state.vetoed.clear();
+    renderMatches();
+    if (!state.readOnly) await store.addPick({ itemId: m.id, name: clean(m.name, 80), at: Date.now() });
+  }
+
+  // ---------- list ----------
+  function allTypes() {
+    const map = new Map(BASE_TYPES.map((t) => [t.toLowerCase(), t]));
+    for (const m of state.items) for (const c of typesOf(m)) if (!map.has(c.toLowerCase())) map.set(c.toLowerCase(), c);
+    for (const c of state.formTypes || []) if (!map.has(c.toLowerCase())) map.set(c.toLowerCase(), c);
+    return orderTypes([...map.values()]);
+  }
+  function renderFilters() {
+    const types = allTypes();
+    if (state.filter !== "All" && !types.includes(state.filter)) state.filter = "All";
+    $("filters").replaceChildren(...["All", ...types].map((t) => el("button", {
+      type: "button", "aria-pressed": String(state.filter === t), text: t,
+      onclick: () => { state.filter = t; renderList(); }
+    })));
+  }
+  // The form sits at the top of the list for adding, and opens right under an entry when editing it.
+  function placeForm() {
+    const form = $("form");
+    const li = state.editingId ? document.querySelector(`#items li[data-id="${CSS.escape(state.editingId)}"]`) : null;
+    const old = document.querySelector("#items li.form-slot");
+    if (li) {
+      if (old && old.previousElementSibling === li) return;
+      if (old) old.remove();
+      li.after(el("li", { class: "form-slot" }, form));
+    } else {
+      $("form-home").after(form);
+      if (old) old.remove();
+    }
+  }
+  function resetForm() {
+    const prevId = state.editingId;
+    const prevLi = prevId ? document.querySelector(`#items li[data-id="${CSS.escape(prevId)}"]`) : null;
+    const before = prevLi ? prevLi.getBoundingClientRect().top : null;
+    state.editingId = null;
+    $("form").reset();
+    $("form-title").textContent = "Add something to do";
+    state.formTimes = ["1–2 hours"];
+    renderTimeTags();
+    $("f-mode").value = state.mode;
+    state.formTypes = state.filter !== "All" ? [state.filter] : [];
+    renderTypeTags();
+    $("f-submit").textContent = "Add to list";
+    $("f-cancel").hidden = true;
+    placeForm();
+    // keep the entry you just edited in the same spot on screen
+    if (prevLi && prevLi.isConnected && before != null) window.scrollBy(0, prevLi.getBoundingClientRect().top - before);
+  }
+  function startEdit(m) {
+    state.editingId = m.id;
+    $("f-msg").textContent = "";
+    $("form-title").textContent = "Edit " + clean(m.name, 80);
+    $("f-name").value = clean(m.name, 80);
+    state.formTypes = typesOf(m);
+    renderTypeTags();
+    state.formTimes = timesOf(m);
+    renderTimeTags();
+    $("f-mode").value = modeOf(m);
+    $("f-notes").value = clean(m.notes, 160);
+    $("f-submit").textContent = "Save changes";
+    $("f-cancel").hidden = false;
+    const li = document.querySelector(`#items li[data-id="${CSS.escape(m.id)}"]`);
+    const before = li ? li.getBoundingClientRect().top : null;
+    placeForm();
+    if (li && before != null) window.scrollBy(0, li.getBoundingClientRect().top - before);
+    $("form").scrollIntoView({ block: "nearest", behavior: reduceMotion() ? "auto" : "smooth" });
+    $("f-name").focus({ preventScroll: true });
+  }
+  async function submitForm(e) {
+    e.preventDefault();
+    const wasEditing = !!state.editingId;
+    const savedId = state.editingId;
+    if (state.readOnly) return;
+    const name = clean($("f-name").value, 80);
+    if (!name) return;
+    addTypedTypes();
+    const data = {
+      name,
+      type: state.formTypes.join(", "),
+      time: orderTimes(state.formTimes.length ? state.formTimes : ["1–2 hours"]).join(", "),
+      mode: $("f-mode").value === "out" ? "out" : "in",
+      notes: clean($("f-notes").value, 160)
+    };
+    const btn = $("f-submit"), msg = $("f-msg");
+    const label = btn.textContent;
+    btn.disabled = true; btn.textContent = "Saving…";
+    msg.className = "f-msg"; msg.textContent = "";
+    let ok;
+    if (state.editingId) {
+      const was = state.items.find((x) => x.id === state.editingId);
+      if (was && was.example && name !== was.name) data.example = false;
+      ok = await store.updateItem(state.editingId, data);
+    } else {
+      data.createdAt = Date.now();
+      ok = await store.addItem(data);
+    }
+    btn.disabled = false; btn.textContent = label;
+    if (ok === false) {
+      msg.className = "f-msg error";
+      msg.textContent = lastSaveError || "That didn't save. Reload the page and try again.";
+      return;
+    }
+    resetForm();
+    msg.className = "f-msg"; msg.textContent = "Saved ✓";
+    setTimeout(() => { if (msg.textContent === "Saved ✓") msg.textContent = ""; }, 2500);
+    if (!wasEditing) $("f-name").focus(); // after an edit, stay where you were in the list
+    else if (savedId) {
+      const li = document.querySelector(`#items li[data-id="${CSS.escape(savedId)}"]`);
+      if (li) li.classList.add("saved");
+    }
+  }
+  function renderTimeTags() {
+    const chosen = new Set(state.formTimes);
+    $("time-tags").replaceChildren(...TIME_ORDER.map((t) => el("button", {
+      type: "button", "aria-pressed": String(chosen.has(t)), disabled: state.readOnly, text: t,
+      onclick: () => {
+        state.formTimes = chosen.has(t) ? state.formTimes.filter((x) => x !== t) : [...state.formTimes, t];
+        renderTimeTags();
+      }
+    })));
+  }
+  function renderTypeTags() {
+    const chosen = new Set((state.formTypes || []).map((c) => c.toLowerCase()));
+    $("type-tags").replaceChildren(...allTypes().map((c) => el("button", {
+      type: "button", "aria-pressed": String(chosen.has(c.toLowerCase())), disabled: state.readOnly, text: c,
+      onclick: () => {
+        const k = c.toLowerCase();
+        state.formTypes = chosen.has(k) ? state.formTypes.filter((x) => x.toLowerCase() !== k) : [...state.formTypes, c];
+        renderTypeTags();
+      }
+    })));
+  }
+  function addTypedTypes() {
+    const input = $("f-type-new");
+    const typed = input.value.split(",").map((c) => clean(c, 40)).filter(Boolean);
+    input.value = "";
+    if (!typed.length) return;
+    const known = new Map(allTypes().map((c) => [c.toLowerCase(), c]));
+    for (const t of typed) {
+      const c = known.get(t.toLowerCase()) || t;
+      if (!state.formTypes.some((x) => x.toLowerCase() === c.toLowerCase())) state.formTypes.push(c);
+    }
+    renderTypeTags();
+  }
+
+  function renderList() {
+    renderFilters();
+    const list = modeItems()
+      .filter((m) => state.filter === "All" || matches(m, "type", state.filter))
+      .sort((a, b) => clean(a.name, 80).localeCompare(clean(b.name, 80)));
+    const ul = $("items");
+    if ($("form").closest("#items")) $("form-home").after($("form")); // keep the form in the page while the list redraws
+    ul.replaceChildren();
+    const lastPick = new Map();
+    for (const p of state.picks) if (!lastPick.has(p.itemId)) lastPick.set(p.itemId, p.at);
+    if (!list.length) {
+      ul.append(el("li", { class: "empty-state", style: "display:block" },
+        el("span", { text: modeItems().length ? "Nothing of this type yet. Add one above." : (state.mode === "out" ? "Nothing on the Go out list yet. Add places and outings you like above." : "Nothing on the Stay in list yet. Add the things you like to do at home above.") })));
+    }
+    for (const m of list) {
+      const when = lastPick.get(m.id);
+      ul.append(el("li", { "data-id": m.id },
+        el("span", { class: "name", text: clean(m.name, 80) }),
+        el("div", { class: "row-actions" },
+          el("button", { type: "button", class: "btn small", text: "Edit", disabled: state.readOnly, "aria-label": "Edit " + clean(m.name, 80), onclick: () => startEdit(m) }),
+          el("button", { type: "button", class: "btn small", text: "Remove", disabled: state.readOnly, "aria-label": "Remove " + clean(m.name, 80), onclick: () => store.removeItem(m.id) })),
+        el("div", { class: "sub" },
+          ...chipsFor(m),
+          clean(m.notes, 160) ? el("span", { text: clean(m.notes, 160) }) : null,
+          when ? el("span", { text: "Last picked " + fmtDay(when) }) : null)));
+    }
+    placeForm();
+    const nIn = state.items.filter((m) => modeOf(m) === "in").length;
+    const nOut = state.items.length - nIn;
+    $("count").textContent = `${nIn} to do at home · ${nOut} to go out for`;
+    $("list-title").textContent = state.mode === "out" ? "Go out list" : "Stay in list";
+    $("clear-examples").hidden = !state.items.some((m) => m.example) || state.readOnly;
+    $("type-list").replaceChildren(...allTypes().map((v) => el("option", { value: v })));
+    renderTypeTags();
+    ["f-name", "f-type-new", "type-add", "f-mode", "f-notes", "f-submit"].forEach((id) => ($(id).disabled = state.readOnly));
+  }
+
+  function renderRecent() {
+    const host = $("recent");
+    const recent = state.picks.slice(0, 5);
+    if (!recent.length) { host.replaceChildren(); return; }
+    host.replaceChildren(el("b", { text: "Recently:" }),
+      ...recent.map((p) => el("span", { class: "pill", text: `${clean(p.name, 80)} (${fmtDay(p.at)})` })));
+  }
+
+  function renderAll() {
+    if (!state.spinning) refreshRows();
+    renderList();
+    renderRecent();
+    renderMatches();
+  }
+
+  // ---------- wiring ----------
+  $("spin").addEventListener("click", spin);
+  $("form").addEventListener("submit", submitForm);
+  $("f-cancel").addEventListener("click", resetForm);
+  $("type-add").addEventListener("click", () => { addTypedTypes(); $("f-type-new").focus(); });
+  $("f-type-new").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addTypedTypes(); } });
+  $("clear-examples").addEventListener("click", async () => {
+    for (const m of state.items.filter((x) => x.example)) await store.removeItem(m.id);
+  });
+  // Stay in / Go out
+  function setMode(mode) {
+    if (state.spinning || mode === state.mode) return;
+    state.mode = mode;
+    state.locks = [false, false];
+    state.sel = [[], []];
+    state.shown = [null, null, null];
+    state.vetoed.clear();
+    state.current = null;
+    state.filter = "All";
+    closePicker();
+    showThumbs(false);
+    $("result").hidden = true;
+    $("mode-in").setAttribute("aria-pressed", String(mode === "in"));
+    $("mode-out").setAttribute("aria-pressed", String(mode === "out"));
+    refreshRows();
+    [0, 1].forEach(paintLock);
+    resetForm();
+    renderList();
+    renderMatches();
+  }
+  $("mode-in").addEventListener("click", () => setMode("in"));
+  $("mode-out").addEventListener("click", () => setMode("out"));
+
+  // thumbs, result pages, gear menu
+  $("thumb-up").addEventListener("click", openYay);
+  $("thumb-down").addEventListener("click", openNah);
+  $("yay-done").addEventListener("click", () => closeScreen("yay"));
+  $("nah-spin").addEventListener("click", () => {
+    if (state.current) state.vetoed.add(state.current.id);
+    state.current = null;
+    // Back to the main screen, ready for another try: unlocked tickets go back to "Any",
+    // the board shows its opening message again, and the dice return. It doesn't spin.
+    [0, 1].forEach((i) => { if (!state.locks[i]) state.shown[i] = null; });
+    state.shown[2] = null;
+    showThumbs(false);
+    refreshRows();
+    [0, 1].forEach(paintLock);
+    renderMatches();
+    closeScreen("nah");
+  });
+  // Bulb borders on the full-screen pages: evenly spaced around the edge, one bulb in each corner.
+  function buildFrames() {
+    const W = window.innerWidth, H = window.innerHeight, m = 18, gap = 34;
+    const nx = Math.max(2, Math.round((W - 2 * m) / gap)), ny = Math.max(2, Math.round((H - 2 * m) / gap));
+    const sx = (W - 2 * m) / nx, sy = (H - 2 * m) / ny;
+    const pts = [];
+    for (let i = 0; i < nx; i++) pts.push([m + i * sx, m]);
+    for (let j = 0; j < ny; j++) pts.push([W - m, m + j * sy]);
+    for (let i = 0; i < nx; i++) pts.push([W - m - i * sx, H - m]);
+    for (let j = 0; j < ny; j++) pts.push([m, H - m - j * sy]);
+    document.querySelectorAll(".screen .frame").forEach((f) => {
+      f.replaceChildren(...pts.map(([x, y], k) => {
+        const b = document.createElement("span");
+        b.className = "p" + (k % 3);
+        b.style.left = x + "px"; b.style.top = y + "px";
+        return b;
+      }));
+    });
+  }
+  buildFrames();
+  let frameTimer = null;
+  window.addEventListener("resize", () => { clearTimeout(frameTimer); frameTimer = setTimeout(buildFrames, 150); });
+
+  // Opening screen: shown every time the app opens.
+  setFace($("intro-die"), 5);
+  document.body.classList.add("locked");
+  $("intro-go").addEventListener("click", () => closeScreen("intro"));
+  $("intro-go").focus();
+  const EDIT_KEY = "homeSlots.editList";
+  const setMenu = (open) => { $("menu").hidden = !open; $("gear").setAttribute("aria-expanded", String(open)); };
+  const setEditing = (on, scroll) => {
+    $("drawer").hidden = !on;
+    $("opt-edit").checked = on;
+    try { localStorage.setItem(EDIT_KEY, on ? "1" : "0"); } catch (e) {}
+    if (on && scroll) $("drawer").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
+  };
+  $("gear").addEventListener("click", () => setMenu($("menu").hidden));
+  $("opt-edit").addEventListener("change", (e) => { setEditing(e.target.checked, true); setMenu(false); });
+  // "Exclude recent picks": on by default, so things picked in the last few days are skipped.
+  // Turning it off lets them come up again. Remembered per device.
+  const RECENT_KEY = "homeSlots.excludeRecent";
+  {
+    let exclude = true;
+    try {
+      const saved = localStorage.getItem(RECENT_KEY);
+      if (saved != null) exclude = saved === "1";
+      else if (localStorage.getItem("homeSlots.includeRecent") === "1") exclude = false;
+    } catch (e) {}
+    state.includeRecent = !exclude;
+  }
+  $("opt-recent").checked = !state.includeRecent;
+  $("opt-recent").addEventListener("change", (e) => {
+    state.includeRecent = !e.target.checked;
+    try { localStorage.setItem(RECENT_KEY, e.target.checked ? "1" : "0"); } catch (err) {}
+  });
+  // "Show all matches": shows the list of everything that fits under Press Start. Remembered per device.
+  const MATCH_KEY = "homeSlots.showMatches";
+  try { state.showMatches = localStorage.getItem(MATCH_KEY) === "1"; } catch (e) { state.showMatches = false; }
+  $("opt-matches").checked = state.showMatches;
+  $("opt-matches").addEventListener("change", (e) => {
+    state.showMatches = e.target.checked;
+    try { localStorage.setItem(MATCH_KEY, state.showMatches ? "1" : "0"); } catch (err) {}
+    renderMatches();
+    setMenu(false);
+    if (state.showMatches) $("matches").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "nearest" });
+  });
+  document.addEventListener("click", (e) => { if (!$("menu").hidden && !e.target.closest(".gear")) setMenu(false); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!$("menu").hidden) { setMenu(false); $("gear").focus(); }
+    else if (!$("intro").hidden) closeScreen("intro");
+    else if (!$("yay").hidden) closeScreen("yay");
+    else if (!$("nah").hidden) closeScreen("nah");
+  });
+  { let on = false; try { on = localStorage.getItem(EDIT_KEY) === "1"; } catch (e) {} setEditing(on, false); }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "Space" || screenOpen()) return;
+    const t = e.target;
+    if (t && t.closest && t.closest("input, select, textarea, button, a, [role=button], .picker")) return;
+    e.preventDefault();
+    spin();
+  });
+
+  buildReels();
+  boardWatch.observe($("window-2"));
+  resetForm();
+  renderList();
+
+  (async () => {
+    let fb = null, db = null;
+    const cfg = window.FIREBASE_CONFIG;
+    const hasCfg = cfg && cfg.apiKey && !/^PASTE/.test(cfg.apiKey);
+    if (hasCfg) {
+      try {
+        const V = "10.12.2";
+        const app = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+        fb = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+        db = fb.getFirestore(app.initializeApp(cfg));
+      } catch (e) { fb = null; db = null; }
+    }
+    if (db) {
+      store = remoteStore(fb, db);
+    } else {
+      store = localStore();
+      setStatus(hasCfg
+        ? "Couldn't reach the shared list, so this is a preview saved only in this browser. Check your connection and reload."
+        : "Preview mode: this list is saved only in this browser. Add your Firebase settings to config.js to share it.");
+    }
+    store.start();
+  })();
+}
+</script>
+</body>
+</html>
